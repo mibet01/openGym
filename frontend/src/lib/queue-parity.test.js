@@ -1,10 +1,10 @@
-// The app (lib/queue.js) and the server's reminders (api/queue.js) each keep a copy of the queue's
+// The app (lib/queue.ts) and the server's reminders (api/queue.js) each keep a copy of the queue's
 // rules, and nothing else compares them: a drift shows up as a nudge for a session the app shows
 // as done. Random profiles go through both; a failure names the seed that rebuilds the profile.
 import { describe, expect, it } from 'vitest'
-import { queueLiveOn, pinState } from './queue.js'
-import { effectiveRoutineIds } from './history.js'
-import { isoOf } from './format.js'
+import { queueLiveOn, pinState } from './queue.ts'
+import { effectiveRoutineIds } from './history.ts'
+import { isoOf } from './format.ts'
 import * as srv from '../../../api/queue.js'
 
 const day = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
@@ -56,8 +56,8 @@ describe('queue parity: app and server reminders', () => {
         const at = `seed ${seed}, ${d}`
         expect(srv.queueLiveOn(S, d), at).toBe(queueLiveOn(S, d, d))
         // The reminder's routine is the first of the app's day.
-        expect(srv.effectiveRoutineId(S, d), at).toBe(effectiveRoutineIds(S, d, d)[0] ?? null)
-        for (const id of ['a', 'b', 'c', 'd', 'gone']) expect(srv.pinState(S, id, d), `${at}, ${id}`).toBe(pinState(S, id, d))
+        expect(srv.effectiveRoutineId(S, d, d), at).toBe(effectiveRoutineIds(S, d, d)[0] ?? null)
+        for (const id of ['a', 'b', 'c', 'd', 'gone']) expect(srv.pinState(S, id, d, d), `${at}, ${id}`).toBe(pinState(S, id, d, d))
       }
     }
   })
