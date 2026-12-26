@@ -1,0 +1,33 @@
+# For Coolify: runs the images this fork's CI publishes, so the server never builds anything.
+# No host port: Coolify's proxy reaches `web` on port 80. Settings come from Coolify's
+# environment variables (it writes them to .env); .env.example lists them.
+services:
+  api:
+    image: ghcr.io/mibet01/opengym-api:edge
+    pull_policy: always
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+      - TRUST_PROXY=1
+    volumes:
+      - ./data:/data         # users, passkeys, workouts, uploads: BACK THIS UP
+    mem_limit: 512m
+
+  web:
+    image: ghcr.io/mibet01/opengym-web:edge
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      - api
+    expose:
+      - "80"
+    environment:
+      - NGINX_PORT=80
+      - BACKEND=api
+      - PORT=3000
+      - REAL_IP_FROM=${REAL_IP_FROM:-}
+      - UMAMI_SCRIPT_URL=${UMAMI_SCRIPT_URL:-}
+      - UMAMI_WEBSITE_ID=${UMAMI_WEBSITE_ID:-}
+    mem_limit: 128m
