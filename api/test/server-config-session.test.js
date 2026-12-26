@@ -26,7 +26,7 @@ async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-config-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: UID, name: 'C', created: new Date().toISOString() }], creds: [], subs: [], invites: []
+    users: [{ id: UID, name: 'C', created: new Date().toISOString(), coach: true }], creds: [], subs: [], invites: []
   }));
   // The fixture provider is "connected" by definition (coach/config.js isConnected), which is all
   // publicConfig() needs to produce a block.

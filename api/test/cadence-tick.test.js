@@ -64,4 +64,17 @@ test('automatic reviews off: nothing logged', () => {
   assert.deepEqual(tickOnce(['u-off']).filter(l => l.includes('u-off')), []);
 });
 
+test('a profile the admin has not switched the Coach on for gets no review', () => {
+  _reset();
+  const S = sampleState();
+  S.coach.cadence = { everyWorkouts: 1 };
+  S.coach.cadenceFor = cadence.cadenceTarget(cfg.load());
+  writeState(DIR, 'u-denied', S);
+  jobs.setAccessCheck(uid => uid !== 'u-denied');
+  try {
+    assert.ok(!tickOnce(['u-denied']).some(l => l.includes('queued')));
+    assert.equal(jobs.status('u-denied').job, null);
+  } finally { jobs.setAccessCheck(() => true); }
+});
+
 function _reset() { cadence._resetWhyForTests(); }

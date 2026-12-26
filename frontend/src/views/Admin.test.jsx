@@ -10,10 +10,11 @@ import { _setLangState } from '../lib/i18n-core.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const mocks = vi.hoisted(() => ({ answers: {}, sheets: [], navs: [] }))
+const mocks = vi.hoisted(() => ({ answers: {}, sheets: [], navs: [], posts: [] }))
 vi.mock('../lib/api.js', () => ({
-  api: path => {
+  api: (path, opts) => {
     const key = path.split('?')[0]
+    if (opts?.body) mocks.posts.push([key, JSON.parse(opts.body)])
     return key in mocks.answers ? Promise.resolve(mocks.answers[key]) : Promise.reject(new Error('not found'))
   }
 }))
@@ -50,6 +51,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
   mocks.sheets.length = 0
   mocks.navs.length = 0
+  mocks.posts.length = 0
   mocks.answers = {
     '/api/admin/users': { users: [{ id: 'u1', name: 'Mallory', workouts: 2, lastSync: null, disabled: false }], invite_only: false },
     '/api/admin/invites': { invites: [] },
@@ -93,6 +95,27 @@ describe('Admin user drill-down', () => {
     expect(rows.length).toBe(1)
     expect(rows[0].textContent).toContain('Push day')
     expect(rows[0].textContent).toContain('1 sets')
+  })
+
+  it('switches the AI Coach on for one person, and shows no switch while the Coach is off', async () => {
+    const open = async () => {
+      const page = render(<Admin />)
+      await settle()
+      act(() => [...page.querySelectorAll('.item')].find(el => el.textContent.includes('Mallory')).click())
+      const sheet = render(mocks.sheets.at(-1)(() => {}))
+      await settle()
+      return sheet.querySelector('[aria-label="AI Coach"]')
+    }
+    expect(await open()).toBeNull()
+
+    mocks.answers['/api/admin/user'].user.coach = false
+    mocks.answers['/api/admin/user/coach'] = { ok: true, id: 'u1', coach: true }
+    const sw = await open()
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    act(() => sw.click())
+    await settle()
+    expect(mocks.posts).toContainEqual(['/api/admin/user/coach', { id: 'u1', coach: true }])
+    expect(sw.getAttribute('aria-checked')).toBe('true')
   })
 })
 

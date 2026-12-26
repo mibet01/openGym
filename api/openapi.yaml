@@ -3763,6 +3763,49 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "no such user" }
 
+  /api/admin/user/coach:
+    post:
+      tags: [admin]
+      operationId: adminUserCoach
+      summary: 'Admin: let a user use the AI Coach, or not'
+      description: >-
+        Until this is set, admins may use the instance's AI Coach and nobody else. For a
+        profile without it `coach` in GET /api/config is null, every Coach route answers 503
+        `off` and no automatic review runs. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, coach]
+              properties:
+                id: { type: string, description: The user id. }
+                coach: { type: boolean }
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                  id: { type: string }
+                  coach: { type: boolean }
+        '400':
+          description: No boolean.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No user with that id.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   /api/admin/user/role:
     post:
       tags: [admin]
@@ -6888,6 +6931,7 @@ components:
             resetUntil:
               oneOf: [{ type: number }, { type: 'null' }]
               description: PASSWORD_LOGIN instances only. Expiry (ms) of an unused reset code.
+            coach: { type: boolean, description: Only while the AI Coach is switched on. Whether this profile may use it. }
             recoveryUntil:
               oneOf: [{ type: number }, { type: 'null' }]
               description: Expiry (ms) of an unused recovery code (POST /api/admin/user/recovery, recover.js).

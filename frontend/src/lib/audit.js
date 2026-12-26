@@ -87,6 +87,8 @@ const LABELS = {
   'admin.role.grant': 'Made someone an admin',
   'admin.role.revoke': 'Removed someone as admin',
   'admin.owner.transfer': 'Handed the owner role on',
+  'admin.coach.allow': 'Switched the AI Coach on for someone',
+  'admin.coach.deny': 'Switched the AI Coach off for someone',
   'admin.invite.create': 'Created an invite code',
   // ADMIN_DATA_VIEW (1.4.5): an admin opened someone's workouts and weigh-ins, or the list with last-workout dates.
   'admin.data-view': 'Looked at training data',

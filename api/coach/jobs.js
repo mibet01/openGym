@@ -202,7 +202,7 @@ export function clampMessage(text) {
  * `off`, `busy`, `cap`, `consent`.
  */
 export function enqueue(uid, opts) {
-  if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
+  if (!cfgStore.isEnabled() || !cfgStore.isConnected() || !mayUse(uid)) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
   const S = readState(uid);
@@ -342,6 +342,12 @@ function finish(job, result) {
 let onProposal = null;
 export function setProposalHook(fn) { onProposal = fn; }
 
+// Which profiles may use the Coach (the switch per user in the admin dashboard). server.js holds
+// the users, so it hands the check in. A profile without it gets `off`, as if there were no Coach.
+let access = () => true;
+export function setAccessCheck(fn) { access = fn; }
+export const mayUse = uid => access(uid);
+
 /* ---------- execution ---------- */
 
 async function execute(job) {
@@ -352,7 +358,7 @@ async function execute(job) {
   // Checked again here, not only at enqueue: a job can wait behind two others, and consent
   // withdrawn or the Coach switched off in the meantime means no payload leaves for it.
   if (!S.coach?.consent?.agreedAt) return finish(job, { outcome: 'failed', errorClass: 'consent' });
-  if (!cfgStore.isEnabled()) return finish(job, { outcome: 'failed', errorClass: 'off' });
+  if (!cfgStore.isEnabled() || !mayUse(job.uid)) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
   const cfg = cfgStore.load();
   const adapter = adapterFor(cfg.provider);

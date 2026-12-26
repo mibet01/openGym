@@ -212,7 +212,7 @@ export default function AdminCoach() {
     </div>
     {!live && <div className="adm-progress" aria-hidden="true"><i style={{ width: Math.round(doneCount / flags.length * 100) + '%' }} /></div>}
     <div className="adm-lead">
-      {live ? adminT('Users find the Coach under Plan → Coach. This switch is the only place it can be turned off for everyone.')
+      {live ? adminT('The Coach is under Plan → Coach, for admins and for everyone you switch it on for: open a person under Users. This switch turns it off for everyone.')
         : adminT('{0} of {1} steps done. Finish the open step and the next one unfolds.', doneCount, flags.length)}
     </div>
 

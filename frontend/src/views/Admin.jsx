@@ -9,7 +9,7 @@ import { workoutVolume, setsDone } from '../lib/history.ts'
 import { pathBefore } from '../lib/nav.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, Switch } from '../components/ui.jsx'
 import { dateLocale, useLang } from '../lib/i18n.js'
 import { adminT, adminSentence } from '../lib/admin-i18n.js'
 import AdminCoach from './AdminCoach.jsx'
@@ -100,6 +100,10 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       .then(() => { toast(adminT(disabled ? 'User disabled' : 'User enabled')); onChanged(); close() })
       .catch(e => toast(e.message))
   }
+  // Who may use the Coach. For the admin's own profile the app re-reads /api/config, so it appears or goes at once.
+  const setCoach = coach => api('/api/admin/user/coach', { method: 'POST', body: JSON.stringify({ id: u.id, coach }) })
+    .then(r => { setD(x => ({ ...x, user: { ...x.user, coach: r.coach } })); if (u.id === me?.id) useStore.getState().refreshConfig() })
+    .catch(e => toast(e.message))
   // One owner, any number of admins: only the owner appoints, removes or hands the role on.
   const setRole = admin => api('/api/admin/user/role', { method: 'POST', body: JSON.stringify({ id: u.id, admin }) })
     .then(() => { toast(admin ? adminT("{0} is an admin now", u.name) : adminT("{0} is no longer an admin", u.name)); onChanged(); close() })
@@ -157,6 +161,13 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       <div className="tile"><div className="l">{adminT("Last sync")}</div><div className="v" style={{ fontSize: 'var(--fs-subhead)' }}>{rel(d.lastSync)}</div></div>
       {typeof d.bytes === 'number' && <div className="tile"><div className="l">{adminT("On disk")}</div><div className="v" style={{ fontSize: 'var(--fs-subhead)' }}>{fmtBytes(d.bytes)}</div></div>}
     </div>
+    {typeof u.coach === 'boolean' && <>
+      <div className="row between" style={{ margin: '14px 0 4px' }}>
+        <span>{adminT('AI Coach')}</span>
+        <Switch checked={u.coach} onChange={setCoach} aria-label={adminT('AI Coach')} />
+      </div>
+      <div className="adm-hint">{adminT("Whether they can use this server’s AI Coach, which spends your provider account. Off for new users, on for admins.")}</div>
+    </>}
     {d.roles && <TrainerRoles id={u.id} name={u.name} roles={d.roles} grants={d.grants} onChanged={onChanged} close={close} />}
     {viewerOwner && !u.owner && !u.disabled && <>
       <button className="btn" style={{ margin: '12px 0 4px' }}

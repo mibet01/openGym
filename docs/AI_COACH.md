@@ -63,8 +63,11 @@ dashboard. If **Settings → Account → Admin dashboard** isn't there for you, 
    the default image; leave `API_TARGET` alone unless you want the Claude Agent SDK or Codex
    (see [below](#with-a-runtime-in-the-container-claude-agent-sdk-codex-cli)).
 3. **Check the switch at the top of the card is on**, and that `COACH_DISABLED` isn't set.
-4. **Open it:** the menu at the top right of **Plan**, last entry, **Coach**. Everyone else on
-   the instance sees it after they reload.
+4. **Open it:** the menu at the top right of **Plan**, last entry, **Coach**.
+5. **Choose who else gets it.** Only admins have it at first, since every request spends your
+   provider account. In the admin dashboard open a person under **Users** and switch **AI Coach**
+   on; they see it after they reload. Someone switched off is refused by the server too, their
+   automatic reviews included. A phone using its own API key is not affected.
 
 ### Where people find it
 
@@ -84,6 +87,8 @@ The entry appears only when all of these hold:
   reads *Off right now — nobody sees it anywhere in the app*.
 - **The provider is connected**, so the admin card reads **ready**: a credential saved, or for
   a compatible endpoint without a key, an endpoint.
+- **The person may use it**: they are an admin, or an admin switched **AI Coach** on for them
+  under **Users**. An admin can be switched off the same way.
 - **The person is signed in.** A guest in the browser has no Coach, because a job reads a
   profile's synced data.
 - **`COACH_DISABLED` is not set** in the server's environment (see
@@ -454,7 +459,7 @@ to be. The Coach spends a real provider account, and there are two shapes:
 In instance mode it depends on what kind of credential was pasted:
 
 - **An API key** (Anthropic, OpenAI, Gemini, an OpenAI-compatible endpoint) is shared by every
-  profile on the instance. It is metered, issued for exactly this kind of use, and the daily
+  profile the Coach is switched on for. It is metered, issued for exactly this kind of use, and the daily
   limits in the admin card are what bound what it can spend. This is the shape a household or a
   small gym wants.
 - **A personal credential** — a Claude Code setup token or an OAuth login — **binds to the first

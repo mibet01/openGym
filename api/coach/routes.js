@@ -39,7 +39,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
   const guard = (req, res) => {
     const user = readSession(req);
     if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
-    if (!cfgStore.isEnabled() || !cfgStore.isConnected()) { json(res, 503, { error: USER_ERROR.off, code: 'off' }); return null; }
+    if (!cfgStore.isEnabled() || !cfgStore.isConnected() || !jobs.mayUse(user.id)) { json(res, 503, { error: USER_ERROR.off, code: 'off' }); return null; }
     return user;
   };
   const failEnqueue = (res, e) => {

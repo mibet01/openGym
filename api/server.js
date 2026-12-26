@@ -203,6 +203,9 @@ db.subs = db.subs || [];
 db.invites = db.invites || [];
 db.deviceLinks = db.deviceLinks || [];   // unused one-time device links, hashed (device-link.js)
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
+// Whether this profile may use the instance's AI Coach: the admin's switch for them, and until
+// one is set, admins only, since every request spends the owner's provider account.
+const mayUseCoach = user => !!user && (typeof user.coach === 'boolean' ? user.coach : isAdmin(user));
 // One owner per instance, any number of admins. Admins run the place day to day (users, invites,
 // the Coach); the owner is the one admin the others cannot act on: only the owner appoints or
 // removes admins, deletes an admin's account, hands the role on, or clears the activity log.
@@ -2627,7 +2630,8 @@ const routes = {
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
-      ...(readSession(req) ? { coach: coachConfig.publicConfig() } : {}),
+      // Null too for a profile the admin has not switched the Coach on for.
+      ...(readSession(req) ? { coach: mayUseCoach(readSession(req)) ? coachConfig.publicConfig() : null } : {}),
       // The community library: only to a session and only with LIBRARY=on.
       ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
       // Which integrations this server offers (only to a session, like the Coach block). Absent
@@ -3449,6 +3453,8 @@ const routes = {
         // Only on an instance with password sign-in: whether they have one, and until when an
         // unused reset code is good.
         ...(PASSWORD_LOGIN ? { password: hasPassword(u), email: u.email || null, resetUntil: u.pwReset?.exp > Date.now() ? u.pwReset.exp : null } : {}),
+        // Only while the Coach is switched on here: whether this profile may use it.
+        ...(coachConfig.isEnabled() ? { coach: mayUseCoach(u) } : {}),
         // Until when an unused recovery code is good (#584), on every instance.
         recoveryUntil: recoveryLinkOf(db, u.id)?.exp || null
       },
@@ -3515,6 +3521,19 @@ const routes = {
     saveDb();
     audit(req, u.disabled ? 'admin.user.disable' : 'admin.user.enable', { user: admin, target: u });
     json(res, 200, { ok: true, id: u.id, disabled: u.disabled });
+  },
+
+  // Who may use the AI Coach. Stored either way, so an admin can be switched off too.
+  'POST /api/admin/user/coach': async (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const body = await readBody(req);
+    const u = db.users.find(x => x.id === body.id);
+    if (!u) return json(res, 404, { error: 'no such user' });
+    if (typeof body.coach !== 'boolean') return json(res, 400, { error: 'coach must be true or false' });
+    u.coach = body.coach;
+    saveDb();
+    audit(req, u.coach ? 'admin.coach.allow' : 'admin.coach.deny', { user: admin, target: u });
+    json(res, 200, { ok: true, id: u.id, coach: u.coach });
   },
 
   // Disable locks an account out; this removes it. The one destructive action in the app, so the
@@ -3682,6 +3701,7 @@ const routes = {
 // A job that was running when the process died is not coming back; say so rather than leaving
 // a spinner that never resolves.
 coachJobs.recoverOnBoot();
+coachJobs.setAccessCheck(uid => mayUseCoach(db.users.find(u => u.id === uid)));
 // A ready proposal is the one Coach event worth a notification. Failures and "nothing to
 // change" stay silent on purpose (FR-38/E4).
 coachJobs.setProposalHook((uid, pending) => {
